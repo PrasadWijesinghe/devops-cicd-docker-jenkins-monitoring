@@ -14,12 +14,21 @@ pipeline {
             }
         }
 
+        stage('Remove Old Container') {
+            steps {
+                bat 'docker rm -f devops-demo-container'
+            }
+            post {
+                unsuccessful {
+                    echo 'No existing container to remove'
+                }
+            }
+        }
+
         stage('Run Container') {
             steps {
-                bat 'docker rm -f devops-demo-container || exit 0'
-                bat 'docker run -d --name devops-demo-container -p 4000:4000 devops-demo'
+                bat 'docker run -d --name devops-demo-container -p 4001:4000 devops-demo'
             }
         }
     }
-    
 }
