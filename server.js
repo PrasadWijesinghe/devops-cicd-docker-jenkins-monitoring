@@ -4,13 +4,13 @@ import client from "prom-client";
 const app = express();
 const PORT = 4000;
 
-// Create a Registry to register the metrics
+// Prometheus registry
 const register = new client.Registry();
 
-// Add default metrics (CPU, memory, event loop, etc.)
+// collect default metrics (CPU, memory, event loop etc.)
 client.collectDefaultMetrics({ register });
 
-// Custom metric: count HTTP requests
+// HTTP request counter
 const httpRequestsTotal = new client.Counter({
   name: "http_requests_total",
   help: "Total number of HTTP requests",
@@ -19,11 +19,12 @@ const httpRequestsTotal = new client.Counter({
 
 register.registerMetric(httpRequestsTotal);
 
+// middleware to count requests
 app.use((req, res, next) => {
   res.on("finish", () => {
     httpRequestsTotal.inc({
       method: req.method,
-      route: req.route?.path || req.path,
+      route: req.path,
       status_code: res.statusCode,
     });
   });
@@ -35,17 +36,10 @@ app.get("/", (req, res) => {
 });
 
 app.get("/health", (req, res) => {
-  res.status(200).send("OK");
+  res.send("OK");
 });
 
-app.get("/api/project", (req, res) => {
-  res.json({
-    project: "DevOps CI/CD Demo",
-    status: "running",
-    tools: ["Node.js", "Docker", "Jenkins", "Prometheus", "Grafana"],
-  });
-});
-
+// PROMETHEUS METRICS ENDPOINT
 app.get("/metrics", async (req, res) => {
   res.set("Content-Type", register.contentType);
   res.end(await register.metrics());
